@@ -8,7 +8,22 @@ import Login from './components/Login';
 import logoUrl from './assets/logo.jpeg';
 function App() {
   const [activeTab, setActiveTab] = useState('agenda');
-  const [session, setSession] = useState(() => !!localStorage.getItem('casablanca_token'));
+  const [session, setSession] = useState(() => {
+    const token = localStorage.getItem('casablanca_token');
+    if (!token) return false;
+    try {
+      const payload = JSON.parse(atob(token.split('.')[0].replace(/-/g, '+').replace(/_/g, '/')));
+      if (payload.exp < Date.now()) {
+        localStorage.removeItem('casablanca_token');
+        localStorage.removeItem('casablanca_user');
+        return false;
+      }
+      return true;
+    } catch {
+      localStorage.removeItem('casablanca_token');
+      return false;
+    }
+  });
   const [currentUser, setCurrentUser] = useState(() => localStorage.getItem('casablanca_user') || '');
   const isAdmin = currentUser === 'admin@casablanca.com';
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
